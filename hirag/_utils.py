@@ -177,12 +177,22 @@ def compute_args_hash(*args):
     return md5(str(args).encode()).hexdigest()
 
 
+
 def split_string_by_multi_markers(content: str, markers: list[str]) -> list[str]:
-    """Split a string by multiple markers"""
+    """Split a string by multiple markers with robust cleaning."""
     if not markers:
         return [content]
-    results = re.split("|".join(re.escape(marker) for marker in markers), content)
-    return [r.strip() for r in results if r.strip()]
+    
+    # [FIX] Aggressive normalization before splitting
+    content = clean_str(content)
+    
+    # Escape markers for regex
+    escaped_markers = [re.escape(m) for m in markers]
+    pattern = "|".join(escaped_markers)
+    
+    results = re.split(pattern, content)
+    # Remove empty strings and leading/trailing quotes often added by LLMs
+    return [r.strip().strip('"').strip("'") for r in results if r.strip()]
 
 
 def enclose_string_with_quotes(content: Any) -> str:
@@ -207,14 +217,19 @@ def list_of_list_to_csv(data: list[list]):
 # Refer the utils functions of the official GraphRAG implementation:
 # https://github.com/microsoft/graphrag
 def clean_str(input: Any) -> str:
-    """Clean an input string by removing HTML escapes, control characters, and other unwanted characters."""
-    # If we get non-string input, just give it back
+    """Clean an input string and normalize delimiters."""
     if not isinstance(input, str):
         return input
 
+    # Remove HTML escapes and control characters
     result = html.unescape(input.strip())
-    # https://stackoverflow.com/questions/4324790/removing-control-characters-from-a-string-in-python
-    return re.sub(r"[\x00-\x1f\x7f-\x9f]", "", result)
+    result = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", result)
+    
+    # [FIX] Normalize Gemma/Local LLM delimiter hallucinations
+    # Converts <|>> or <<|> or <||> back to the standard <|>
+    result = re.sub(r"<\|+>+", "<|>", result)
+    
+    return result
 
 
 # Utils types -----------------------------------------------------------------------

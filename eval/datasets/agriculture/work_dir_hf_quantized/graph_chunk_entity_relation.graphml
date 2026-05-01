@@ -1,0 +1,618 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d7" for="edge" attr.name="order" attr.type="long" />
+  <key id="d6" for="edge" attr.name="source_id" attr.type="string" />
+  <key id="d5" for="edge" attr.name="description" attr.type="string" />
+  <key id="d4" for="edge" attr.name="weight" attr.type="double" />
+  <key id="d3" for="node" attr.name="clusters" attr.type="string" />
+  <key id="d2" for="node" attr.name="source_id" attr.type="string" />
+  <key id="d1" for="node" attr.name="description" attr.type="string" />
+  <key id="d0" for="node" attr.name="entity_type" attr.type="string" />
+  <graph edgedefault="undirected">
+    <node id="STOREY PUBLISHING">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Storey Publishing is the publisher mentioned in the text, dedicated to publishing practical information encouraging personal independence in harmony with the environment.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="MICHELLE ARABIA">
+      <data key="d0">PERSON</data>
+      <data key="d1">Michelle Arabia is responsible for the cover and text design of the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="GRANT HEILMAN PHOTOGRAPHY">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Grant Heilman Photography holds the copyright for the cover photographs.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="LESLIE CARLSON">
+      <data key="d0">PERSON</data>
+      <data key="d1">Leslie Carlson is responsible for the text production of the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="SANDRA WEBB">
+      <data key="d0">PERSON</data>
+      <data key="d1">Sandra Webb is one of the editors of the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="DEBORAH BALMUTH">
+      <data key="d0">PERSON</data>
+      <data key="d1">Deborah Balmuth is one of the editors of the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="BRIGITA FUHRMANN">
+      <data key="d0">PERSON</data>
+      <data key="d1">Brigita Fuhrmann created the line drawings for the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="NORTHWIND EDITORIAL SERVICES">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Northwind Editorial Services indexed the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="RICHARD E. BONNEY">
+      <data key="d0">PERSON</data>
+      <data key="d1">Richard E. Bonney is the author of the book 'Beekeeping: a practical guide'.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="VERSA PRESS">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Versa Press printed the book in the United States.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="UNITED STATES">
+      <data key="d0">LOCATION</data>
+      <data key="d1">The United States is the country where the book was printed.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="BEE CULTURE">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Bee culture is listed as a subject category related to the book's content.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="HONEY BEE">
+      <data key="d0">PRODUCT</data>
+      <data key="d1">The Honey Bee is the subject of the book and is discussed in detail regarding its life cycle and behavior.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="HIVE">
+      <data key="d0">PRODUCT</data>
+      <data key="d1">A hive is the structure housing the bee colony, often equipped with honey supers for storing surplus honey.&lt;SEP&gt;A hive is the structure used in beekeeping where bees reside.&lt;SEP&gt;The Hive is the structure housing the bees and is a key element in beekeeping practices.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85&lt;SEP&gt;chunk-f3025455da6b06dabe347fe4878bb963&lt;SEP&gt;chunk-0a5bf9269446157b7f585b574d80342a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="WORKER BEE">
+      <data key="d0">PRODUCT</data>
+      <data key="d1">The Worker Bee is a type of bee whose life and activities are detailed in the book.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="SWARMING">
+      <data key="d0">EVENT</data>
+      <data key="d1">Swarming is a reproductive cycle event of the bee colony discussed in the text.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="HONEY">
+      <data key="d0">PRODUCT</data>
+      <data key="d1">Honey is a product extracted from the hive, and methods for handling it are described.&lt;SEP&gt;Honey is the surplus product produced by bees, which can be harvested and sold.&lt;SEP&gt;|"Honey is a stored food source produced by bees, serving as sustenance for the colony during winter and available for humans.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963&lt;SEP&gt;chunk-0a5bf9269446157b7f585b574d80342a&lt;SEP&gt;chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="AFRICANIZED BEE">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">A specific species of bee considered a potentially serious threat to humans and present in North America.&lt;SEP&gt;The Africanized Bee is a specific type of bee mentioned in relation to diseases and predators.&lt;SEP&gt;|"A type of bee whose spread necessitates further regulation and can cause stinging attacks.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691&lt;SEP&gt;chunk-0a5bf9269446157b7f585b574d80342a&lt;SEP&gt;chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 0}]</data>
+    </node>
+    <node id="PESTICIDES">
+      <data key="d0">TECHNOLOGY</data>
+      <data key="d1">Pesticides are substances mentioned in the context of controlling pests affecting honey bees.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="BEEKEEPING">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Beekeeping is a dynamic endeavor involving the care of bees, requiring commitment, knowledge, and interaction with various resources.&lt;SEP&gt;Beekeeping is presented as both a hobby and a potential sideline business, involving the care of bee colonies, requiring specialized knowledge and equipment.&lt;SEP&gt;Beekeeping is the primary topic of the book, encompassing the art, craft, and science of managing bees.&lt;SEP&gt;|"The practice or craft of keeping and managing bees, involving various historical periods and techniques.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85&lt;SEP&gt;chunk-f3025455da6b06dabe347fe4878bb963&lt;SEP&gt;chunk-0a5bf9269446157b7f585b574d80342a&lt;SEP&gt;chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="NORTHEASTERN UNITED STATES">
+      <data key="d0">LOCATION</data>
+      <data key="d1">The northeastern United States is the geographical area where the beekeeping experience detailed in the book is based.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="SPRING TO SPRING">
+      <data key="d0">EVENT</data>
+      <data key="d1">The period from spring to spring represents the typical annual cycle of a honey bee colony in the region discussed.</data>
+      <data key="d2">chunk-0a5bf9269446157b7f585b574d80342a</data>
+    </node>
+    <node id="NORTH AMERICA">
+      <data key="d0">LOCATION</data>
+      <data key="d1">North America is a region where colonies of honey bees often maintain a tenuous grip on life.&lt;SEP&gt;The geographical region where parasitic mites and the Africanized bee have been found since the mid-1980s.&lt;SEP&gt;|"The continent where parasitic mites have been present since the mid-1980s.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85&lt;SEP&gt;chunk-fc749ae5b6e2c5fae540d31c52a16691&lt;SEP&gt;chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 0}]</data>
+    </node>
+    <node id="GOVERNMENT AGENCIES">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Government agencies are listed as a source of new developments and knowledge for beekeepers.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="UNIVERSITIES">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Universities are cited as an important source of new developments and knowledge within the context of beekeeping.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="BEEKEEPER ORGANIZATIONS">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Local, state, or national beekeeper organizations are crucial contacts for beekeepers seeking new developments and support.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="BEEKEEPERS' CLUB">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">A beekeepers' club is mentioned as a form of contact available to beekeepers.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="BEEKEEPERS' ASSOCIATION">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">A beekeepers' association is another type of organization providing contact and support to beekeepers.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="HONEY BEES">
+      <data key="d0">PRODUCT</data>
+      <data key="d1">Honey bees are the subject of beekeeping, providing products like honey and facilitating pollination.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="POLLINATION">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Pollination is a function provided by bees that is necessary for ensuring an adequate crop in agricultural operations.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="COLONY">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">A beehive colony represents the organized life unit of bees, which persists throughout the year.&lt;SEP&gt;A colony refers to the group of bees managed by a beekeeper, which can weaken or die due to various factors.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85&lt;SEP&gt;chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="DISEASE">
+      <data key="d0">MATHEMATICS</data>
+      <data key="d1">Disease is listed as one of the natural problems that can cause a bee colony to weaken and die.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="DROUGHT">
+      <data key="d0">MATHEMATICS</data>
+      <data key="d1">Drought is listed as one of the environmental problems that can negatively affect a bee colony.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="HARSH WINTER">
+      <data key="d0">MATHEMATICS</data>
+      <data key="d1">An unusually harsh winter is cited as a natural factor contributing to the weakening or death of a bee colony.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="PREDATORS">
+      <data key="d0">MATHEMATICS</data>
+      <data key="d1">Predators are listed as a biological threat that can impact the health and survival of a bee colony.</data>
+      <data key="d2">chunk-60575ab4028f754c314fcbcee392db85</data>
+    </node>
+    <node id="BEES">
+      <data key="d0">|"INDUSTRY</data>
+      <data key="d1">Bees are insects whose colonies maintain life year-round and are central to the practice of beekeeping, possessing defensive behaviors like stinging.&lt;SEP&gt;|"Bees are insects whose defensive behaviors allow them to store honey and protect their colony, forming the basis of beekeeping practices.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963&lt;SEP&gt;chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="SMOKER">
+      <data key="d0">TECHNOLOGY</data>
+      <data key="d1">A smoker is necessary beekeeping equipment used during hive inspections.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="HIVE TOOL">
+      <data key="d0">TECHNOLOGY</data>
+      <data key="d1">A hive tool is essential equipment used by beekeepers for managing the hive.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="VEIL">
+      <data key="d0">TECHNOLOGY</data>
+      <data key="d1">A veil is protective gear worn by beekeepers to prevent stings while working near bees.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="BEEYARD">
+      <data key="d0">LOCATION</data>
+      <data key="d1">The beeyard is the physical area where beekeeping activities take place, characterized by the presence of hives and bees.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="STINGING">
+      <data key="d0">SOCIAL SCIENCES</data>
+      <data key="d1">Stinging is identified as a defensive behavior exhibited by honey bees, serving to protect the colony's resources and home.</data>
+      <data key="d2">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="BEE STING">
+      <data key="d0">|"EVENT</data>
+      <data key="d1">|"A bee sting is an event that occurs when a bee defends itself, triggered by perceived threats such as proximity to a hive, swatting, or intrusion into flowers.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 1}]</data>
+    </node>
+    <node id="BEEKEEPER">
+      <data key="d0">|"PERSON</data>
+      <data key="d1">|"A beekeeper is an individual involved in managing bee colonies, often experiencing stings and developing tolerance to them.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 1}]</data>
+    </node>
+    <node id="ANAPHYLACTIC SHOCK">
+      <data key="d0">|"MEDICAL CONDITION</data>
+      <data key="d1">|"Anaphylactic shock is a life-threatening reaction to a bee sting characterized by severe symptoms like nausea, body rash, difficulty in breathing, and dizziness.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 1}]</data>
+    </node>
+    <node id="STING KIT">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"A sting kit is a prescribed item carried by individuals prone to severe reactions to bee stings, used for immediate medical aid.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 1}]</data>
+    </node>
+    <node id="PERFUME">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Perfume is a type of fragrance worn by people that can attract or offend bees, potentially leading to stings.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="DEODORANT">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Deodorant is a personal hygiene product whose scent can affect bee behavior and potentially cause stings.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="HAIR DRESSING">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Hair dressing products contain fragrances that can be attractive or offensive to bees, increasing the risk of being stung.</data>
+      <data key="d2">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d3">[{"level": 0, "cluster": 2}]</data>
+    </node>
+    <node id="BEEKEEPERS">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Individuals involved in the practice of beekeeping, subject to various regulations and health considerations related to bee stings.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="STING">
+      <data key="d0">MATHEMATICS</data>
+      <data key="d1">The physical act of a bee stinging, involving penetration by a barbed stinger, injection of venom, and subsequent effects on both the victim and the bee.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="VENOM SAC">
+      <data key="d0">ANATOMY</data>
+      <data key="d1">Part of the bee's anatomy left attached to the stinger after a sting, containing the substance injected into the victim.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="BEE">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">An insect whose stinger can inflict a sting, and whose death often follows such an event.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="LANCETS">
+      <data key="d0">TECHNOLOGY</data>
+      <data key="d1">Two moving parts that make up the shaft of the bee's stinger, responsible for penetrating the victim's skin.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="HONEY BEE BROOD DISEASES">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Diseases historically regulated for detection and control within beehives.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="PARASITIC MITES">
+      <data key="d0">INDUSTRY</data>
+      <data key="d1">Species of mites posing a threat to bee colonies, which are not native to the Western Hemisphere.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="WESTERN HEMISPHERE">
+      <data key="d0">|"LOCATION</data>
+      <data key="d1">The geographical area referenced in relation to the non-native status of certain parasitic mites.&lt;SEP&gt;|"A geographical region where parasitic mites are not native, according to the text.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691&lt;SEP&gt;chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="APIARY INSPECTION PROGRAM">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">A regulatory program implemented by most states to oversee and regulate beekeeping practices.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="STATE">
+      <data key="d0">LOCATION</data>
+      <data key="d1">Political divisions that implement varying levels of regulation concerning beekeeping.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="FEDERAL BUDGETS">
+      <data key="d0">ORGANIZATION</data>
+      <data key="d1">Governmental financial allocations at the national level that have experienced cuts impacting bee inspection programs.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="CHILDREN">
+      <data key="d0">PERSON</data>
+      <data key="d1">A demographic group noted to experience stings more painfully, possibly due to psychological factors or smaller size.</data>
+      <data key="d2">chunk-fc749ae5b6e2c5fae540d31c52a16691</data>
+    </node>
+    <node id="HONEYBEES">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Insects crucial for pollination services, forming a large part of the diet and environment, and subject to regulatory concerns.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 0}]</data>
+    </node>
+    <node id="STATE LEVEL REGULATIONS">
+      <data key="d0">|"INDUSTRY</data>
+      <data key="d1">|"Laws and regulations concerning beekeeping that vary across different states.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="DEPARTMENT OF AGRICULTURE">
+      <data key="d0">|"ORGANIZATION</data>
+      <data key="d1">|"A governmental body at the state level providing resources related to agriculture, including beekeeping.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="COOPERATIVE EXTENSION SYSTEM">
+      <data key="d0">|"ORGANIZATION</data>
+      <data key="d1">|"A resource system at the state level offering assistance regarding laws and regulations for beekeeping.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <node id="STONE-AGE PEOPLE">
+      <data key="d0">|"PERSON</data>
+      <data key="d1">|"Early humans who likely kept bees, possibly robbing them of honey, based on evidence.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="ANCIENT CAVE PAINTINGS">
+      <data key="d0">|"TECHNOLOGY</data>
+      <data key="d1">|"Evidence suggesting primitive people harvested honey from bees.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="FIRST ERA OF BEEKEEPING">
+      <data key="d0">|"EVENT</data>
+      <data key="d1">|"The initial period of beekeeping, spanning from ancient times until approximately 1500.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="SECOND ERA OF BEEKEEPING">
+      <data key="d0">|"EVENT</data>
+      <data key="d1">|"The middle period of beekeeping, lasting from around 1500 until 1850.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="THIRD ERA OF BEEKEEPING">
+      <data key="d0">|"EVENT</data>
+      <data key="d1">|"The later period of beekeeping, extending from 1850 up to the present time.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="FOURTH ERA OF BEEKEEPING">
+      <data key="d0">|"EVENT</data>
+      <data key="d1">|"The current period of beekeeping, characterized by extensive research, increased role as pollinators, and challenges like mites and Africanized bees.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="SKEPS">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Domed hives made of twisted straw, serving as an immediate precursor to modern wooden hives.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="MODERN WOODEN HIVES">
+      <data key="d0">|"PRODUCT</data>
+      <data key="d1">|"Contemporary hives used for beekeeping, succeeding the older forms.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+    </node>
+    <node id="ROMANS">
+      <data key="d0">|"PERSON</data>
+      <data key="d1">|"An ancient civilization that developed some knowledge about bees, feeding them in times of need.</data>
+      <data key="d2">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d3">[{"level": 0, "cluster": 3}]</data>
+    </node>
+    <edge source="HIVE" target="BEEKEEPING">
+      <data key="d4">9.0</data>
+      <data key="d5">A central component of beekeeping is working with individual hives.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="HIVE" target="BEES">
+      <data key="d4">10.0</data>
+      <data key="d5">Bees inhabit a hive.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="HIVE" target="COLONY">
+      <data key="d4">9.0</data>
+      <data key="d5">A colony resides within a hive.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="HIVE" target="HONEY">
+      <data key="d4">8.0</data>
+      <data key="d5">Hives contain resources, including stored honey.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="HONEY" target="BEEKEEPING">
+      <data key="d4">8.0</data>
+      <data key="d5">Beekeeping can lead to the production of surplus honey, which can be sold.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="HONEY" target="BEES">
+      <data key="d4">18.0</data>
+      <data key="d5">Bees produce honey as a form of storage and sustenance.&lt;SEP&gt;Bees store large quantities of honey as a form of defense and survival strategy.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963&lt;SEP&gt;chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="AFRICANIZED BEE" target="NORTH AMERICA">
+      <data key="d4">8.0</data>
+      <data key="d5">Africanized bee mites arrived in North America starting in the mid-1980s.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="AFRICANIZED BEE" target="HONEYBEES">
+      <data key="d4">9.0</data>
+      <data key="d5">Africanized bees pose a threat to honeybees, potentially causing stinging attacks and area bans.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="COLONY">
+      <data key="d4">9.0</data>
+      <data key="d5">Beekeeping involves managing and observing the life cycle within a bee colony throughout the year.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="SMOKER">
+      <data key="d4">8.0</data>
+      <data key="d5">A smoker is necessary equipment used in the practice of beekeeping.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="HIVE TOOL">
+      <data key="d4">8.0</data>
+      <data key="d5">A hive tool is listed as necessary equipment for beekeeping.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="VEIL">
+      <data key="d4">8.0</data>
+      <data key="d5">A veil is required protective gear worn by beekeepers while working with bees.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="BEEYARD">
+      <data key="d4">7.0</data>
+      <data key="d5">The beeyard is the location where beekeeping activities take place.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="STINGING">
+      <data key="d4">7.0</data>
+      <data key="d5">Stinging is a natural defensive behavior of bees that is relevant to beekeeping practices.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="STATE LEVEL REGULATIONS">
+      <data key="d4">8.0</data>
+      <data key="d5">State level regulations govern beekeeping practices, varying from state to state.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="DEPARTMENT OF AGRICULTURE">
+      <data key="d4">7.0</data>
+      <data key="d5">The Department of Agriculture is listed as a resource for finding out about beekeeping laws and regulations.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="COOPERATIVE EXTENSION SYSTEM">
+      <data key="d4">7.0</data>
+      <data key="d5">The Cooperative Extension System is listed as a resource for finding out about beekeeping laws and regulations.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="ROMANS">
+      <data key="d4">6.0</data>
+      <data key="d5">The Romans developed some knowledge about bees while practicing beekeeping.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEEKEEPING" target="HONEYBEES">
+      <data key="d4">10.0</data>
+      <data key="d5">Honeybees are central to the practice of beekeeping, providing pollination services essential to life.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="COLONY" target="BEES">
+      <data key="d4">10.0</data>
+      <data key="d5">Bees live together in a colony structure.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="STINGING">
+      <data key="d4">20.0</data>
+      <data key="d5">Stinging is a characteristic behavior of bees.&lt;SEP&gt;Stinging is a defensive action performed by bees.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="VEIL">
+      <data key="d4">6.0</data>
+      <data key="d5">Bees can interact with people wearing a veil, and the veil protects the wearer from them.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="BEEYARD">
+      <data key="d4">8.0</data>
+      <data key="d5">Bees are present and active in the beeyard environment.</data>
+      <data key="d6">chunk-f3025455da6b06dabe347fe4878bb963</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="BEE STING">
+      <data key="d4">9.0</data>
+      <data key="d5">Stinging is a defensive action employed by bees when they perceive an attack on themselves or their home.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="PERFUME">
+      <data key="d4">16.0</data>
+      <data key="d5">Bee sensitivity to odors means fragrances like perfume can provoke a sting.&lt;SEP&gt;Wearing perfume can attract or offend bees, causing them to sting people.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="DEODORANT">
+      <data key="d4">16.0</data>
+      <data key="d5">Bee sensitivity to odors means products like deodorant can provoke a sting.&lt;SEP&gt;Wearing deodorant can attract or offend bees, causing them to sting people.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEES" target="HAIR DRESSING">
+      <data key="d4">16.0</data>
+      <data key="d5">Bee sensitivity to odors means products like hair dressing can provoke a sting.&lt;SEP&gt;Wearing hair dressing can attract or offend bees, causing them to sting people.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEE STING" target="BEEKEEPER">
+      <data key="d4">23.0</data>
+      <data key="d5">A beekeeper typically experiences only minor or no distinct pain from a bee sting.&lt;SEP&gt;Beekeepers develop tolerance to bee stings through regular exposure.&lt;SEP&gt;The typical reaction experienced by a beekeeper after a sting involves minimal aftereffects.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="BEE STING" target="ANAPHYLACTIC SHOCK">
+      <data key="d4">10.0</data>
+      <data key="d5">Anaphylactic shock is a life-threatening reaction that can result from certain levels of bee stings.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="ANAPHYLACTIC SHOCK" target="STING KIT">
+      <data key="d4">9.0</data>
+      <data key="d5">Individuals suffering from severe reactions should carry a sting kit prescribed by a physician.</data>
+      <data key="d6">chunk-5a4a1a431b94a27a92d263b7dde5aa5a</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="STONE-AGE PEOPLE" target="FIRST ERA OF BEEKEEPING">
+      <data key="d4">8.0</data>
+      <data key="d5">Stone-Age people are considered the first beekeepers, predating the formal identification of the first era of beekeeping.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="ANCIENT CAVE PAINTINGS" target="FIRST ERA OF BEEKEEPING">
+      <data key="d4">7.0</data>
+      <data key="d5">Ancient cave paintings provide evidence of primitive people robbing bees, relating to early beekeeping practices.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="FIRST ERA OF BEEKEEPING" target="SECOND ERA OF BEEKEEPING">
+      <data key="d4">6.0</data>
+      <data key="d5">The first era of beekeeping ended around 1500, preceding the second era.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="SECOND ERA OF BEEKEEPING" target="THIRD ERA OF BEEKEEPING">
+      <data key="d4">6.0</data>
+      <data key="d5">The second era of beekeeping ended around 1850, preceding the third era.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="THIRD ERA OF BEEKEEPING" target="FOURTH ERA OF BEEKEEPING">
+      <data key="d4">7.0</data>
+      <data key="d5">The text suggests the current time might be in a fourth era, succeeding the third era.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+    <edge source="SKEPS" target="MODERN WOODEN HIVES">
+      <data key="d4">8.0</data>
+      <data key="d5">Skeps were an immediate precursor to modern wooden hives.</data>
+      <data key="d6">chunk-96f78f364d74eca8b91a5a10f5f9de4b</data>
+      <data key="d7">1</data>
+    </edge>
+  </graph>
+</graphml>

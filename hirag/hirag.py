@@ -211,9 +211,9 @@ class HiRAG:
             partial(self.cheap_model_func, hashing_kv=self.llm_response_cache)
         )
 
-    def insert(self, string_or_strings):
+    def insert(self, string_or_strings, chunk_limit=None):
         loop = always_get_an_event_loop()
-        return loop.run_until_complete(self.ainsert(string_or_strings))
+        return loop.run_until_complete(self.ainsert(string_or_strings, chunk_limit=chunk_limit))
 
     def query(self, query: str, param: QueryParam = QueryParam()):
         loop = always_get_an_event_loop()
@@ -296,7 +296,7 @@ class HiRAG:
         await self._query_done()
         return response
 
-    async def ainsert(self, string_or_strings):
+    async def ainsert(self, string_or_strings, chunk_limit=None):
         await self._insert_start()
         try:
             if isinstance(string_or_strings, str):
@@ -320,6 +320,7 @@ class HiRAG:
                 chunk_func=self.chunk_func,
                 overlap_token_size=self.chunk_overlap_token_size,
                 max_token_size=self.chunk_token_size,
+                chunk_limit=chunk_limit,
             )
 
             _add_chunk_keys = await self.text_chunks.filter_keys(
@@ -350,6 +351,8 @@ class HiRAG:
                 )
             else:
                 logger.info("\033[94m[Hierachical Entity Extraction]...\033[0m")
+                #Log the number of chunks to be extracted
+                logger.info(f"Extracting entities from {len(inserting_chunks)} chunks")
                 maybe_new_kg = await self.hierarchical_entity_extraction_func(
                     inserting_chunks,
                     knowledge_graph_inst=self.chunk_entity_relation_graph,

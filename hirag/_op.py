@@ -74,7 +74,10 @@ def chunking_by_token_size(
                     "full_doc_id": doc_keys[index],
                 }
             )
-
+    print(results[5])
+    print(results[69])
+    print(results[25])
+    print(results[65])
     return results
 
 
@@ -114,7 +117,11 @@ def chunking_by_seperators(
     return results
 
 
-def get_chunks(new_docs, chunk_func=chunking_by_token_size, **chunk_func_params):
+
+def get_chunks(new_docs, chunk_func=chunking_by_token_size, chunk_limit=None, **chunk_func_params):
+    """
+    Convert documents to chunks, with optional chunk_limit to restrict number of chunks returned (for testing/debug).
+    """
     inserting_chunks = {}
 
     new_docs_list = list(new_docs.items())
@@ -126,6 +133,9 @@ def get_chunks(new_docs, chunk_func=chunking_by_token_size, **chunk_func_params)
     chunks = chunk_func(
         tokens, doc_keys=doc_keys, tiktoken_model=ENCODER, **chunk_func_params
     )
+
+    if chunk_limit is not None:
+        chunks = chunks[:chunk_limit]
 
     for chunk in chunks:
         inserting_chunks.update(
@@ -169,24 +179,26 @@ async def _handle_entity_relation_summary(
     return summary
 
 
-async def _handle_single_entity_extraction(
-    record_attributes: list[str],
-    chunk_key: str,
-):
-    if len(record_attributes) < 4 or record_attributes[0] != '"entity"':
+async def _handle_single_entity_extraction(record_attributes: list[str], chunk_key: str):
+    # Normalize the tag (remove quotes and lowercase)
+    if not record_attributes:
         return None
-    # add this record as a node in the G
+        
+    tag = record_attributes[0].strip('"').lower()
+    
+    # Flexibility for local LLM formatting errors
+    if tag != "entity" or len(record_attributes) < 4:
+        return None
+    
     entity_name = clean_str(record_attributes[1].upper())
     if not entity_name.strip():
         return None
-    entity_type = clean_str(record_attributes[2].upper())
-    entity_description = clean_str(record_attributes[3])
-    entity_source_id = chunk_key
+        
     return dict(
         entity_name=entity_name,
-        entity_type=entity_type,
-        description=entity_description,
-        source_id=entity_source_id,
+        entity_type=clean_str(record_attributes[2].upper()),
+        description=clean_str(record_attributes[3]),
+        source_id=chunk_key,
     )
 
 
@@ -194,16 +206,28 @@ async def _handle_single_relationship_extraction(
     record_attributes: list[str],
     chunk_key: str,
 ):
-    if len(record_attributes) < 5 or record_attributes[0] != '"relationship"':
+    if not record_attributes:
         return None
-    # add this record as edge
-    source = clean_str(record_attributes[1].upper())
-    target = clean_str(record_attributes[2].upper())
-    edge_description = clean_str(record_attributes[3])
+
+    # 1. Bulletproof tag check (ignores quotes, spaces, and casing)
+    tag = record_attributes[0].strip(' "\'').lower()
+    if tag != "relationship" or len(record_attributes) < 4:
+        return None
+
+    # 2. Strip rogue delimiter hallucinations (like > or |) from the ends of strings
+    source = clean_str(record_attributes[1].strip(' >|"\')')).upper()
+    target = clean_str(record_attributes[2].strip(' >|"\')')).upper()
+    edge_description = clean_str(record_attributes[3].strip(' >|"\')'))
     edge_source_id = chunk_key
-    weight = (
-        float(record_attributes[-1]) if is_float_regex(record_attributes[-1]) else 1.0
-    )
+    
+    # 3. Safely handle the weight in case the LLM forgets to output it
+    weight = 1.0
+    if len(record_attributes) >= 5:
+        # Strip trailing parenthesis and quotes just in case
+        weight_str = record_attributes[-1].strip(' >|"\')') 
+        if is_float_regex(weight_str):
+            weight = float(weight_str)
+
     return dict(
         src_id=source,
         tgt_id=target,
@@ -211,6 +235,7 @@ async def _handle_single_relationship_extraction(
         description=edge_description,
         source_id=edge_source_id,
     )
+
 
 
 async def _merge_nodes_then_upsert(
@@ -280,7 +305,6 @@ async def _merge_edges_then_upsert(
         already_description.append(already_edge["description"])
         already_order.append(already_edge.get("order", 1))
 
-    # [numberchiffre]: `Relationship.order` is only returned from DSPy's predictions
     order = min([dp.get("order", 1) for dp in edges_data] + already_order)
     weight = sum([dp["weight"] for dp in edges_data] + already_weights)
     description = GRAPH_FIELD_SEP.join(
@@ -310,297 +334,350 @@ async def _merge_edges_then_upsert(
         ),
     )
 
+import math
+from collections import defaultdict
+import asyncio
+import os
+import pickle
+import logging
+from typing import Union, Any
+
+logger = logging.getLogger(__name__)
+
+class CheckpointManager:
+    def __init__(self, checkpoint_file: str = "hirag_checkpoint.pkl"):
+        self.checkpoint_file = checkpoint_file
+
+    def load(self) -> dict:
+        if os.path.exists(self.checkpoint_file):
+            try:
+                with open(self.checkpoint_file, "rb") as f:
+                    return pickle.load(f)
+            except Exception as e:
+                logger.error(f"Failed to load checkpoint: {e}")
+        return {}
+
+    def save(self, data: dict):
+        try:
+            with open(self.checkpoint_file, "wb") as f:
+                pickle.dump(data, f)
+            logger.info(f"Checkpoint saved to {self.checkpoint_file}")
+        except Exception as e:
+            logger.error(f"Failed to save checkpoint: {e}")
+
+    def clear(self):
+        if os.path.exists(self.checkpoint_file):
+            os.remove(self.checkpoint_file)
+
 async def extract_hierarchical_entities(
-    chunks: dict[str, TextChunkSchema],
-    knowledge_graph_inst: BaseGraphStorage,
-    entity_vdb: BaseVectorStorage,
+    chunks: dict[str, Any],
+    knowledge_graph_inst: Any,
+    entity_vdb: Any,
     global_config: dict,
-)-> Union[BaseGraphStorage, None]:
-    """Extract entities and relations from text chunks
+) -> Union[Any, None]:
+    logger.info("[HiRAG] === extract_hierarchical_entities: start (With Checkpoints) ===")
+    
+    cp_manager = CheckpointManager(global_config.get("checkpoint_path", "hierarchical_extraction_state.pkl"))
+    state = cp_manager.load()
 
-    Args:
-        chunks: text chunks
-        knowledge_graph_inst: knowledge graph instance
-        entity_vdb: entity vector database
-        global_config: global configuration
-
-    Returns:
-        Union[BaseGraphStorage, None]: knowledge graph instance
-    """
-    use_llm_func: callable = global_config["best_model_func"]
-    entity_extract_max_gleaning = global_config["entity_extract_max_gleaning"]
-
+    if not state:
+        state = {
+            "step": "ENTITY_EXTRACTION",
+            "last_batch_idx": 0,
+            "entity_results": [],
+            "context_entities": {},
+            "all_entities": {},
+            "relation_results": [],
+            "embeddings_done": False
+        }
+        
+    use_llm_func = global_config["best_model_func"]
     ordered_chunks = list(chunks.items())
-    entity_extract_prompt = PROMPTS["hi_entity_extraction"]        # give 3 examples in the prompt context
-    relation_extract_prompt = PROMPTS["hi_relation_extraction"]
+    llm_max_tokens = global_config.get("best_model_max_token_size", 4096)
+    BATCH_SIZE = 8
+    SAVE_INTERVAL = 5
+    total_batches = math.ceil(len(ordered_chunks) / BATCH_SIZE)
 
+    entity_extract_prompt = PROMPTS["hi_entity_extraction"]
+    relation_extract_prompt = PROMPTS["hi_relation_extraction"]
+    
     context_base_entity = dict(
         tuple_delimiter=PROMPTS["DEFAULT_TUPLE_DELIMITER"],
         record_delimiter=PROMPTS["DEFAULT_RECORD_DELIMITER"],
         completion_delimiter=PROMPTS["DEFAULT_COMPLETION_DELIMITER"],
         entity_types=",".join(PROMPTS["META_ENTITY_TYPES"])
     )
-    continue_prompt = PROMPTS["entiti_continue_extraction"]     # means low quality in the last extraction
-    if_loop_prompt = PROMPTS["entiti_if_loop_extraction"]       # judge if there are still entities still need to be extracted
 
-    already_processed = 0
-    already_entities = 0
-    already_relations = 0
+    if state["step"] == "ENTITY_EXTRACTION":
+        logger.info(f"[HiRAG] Starting/Resuming Entity Extraction from batch {state['last_batch_idx']//BATCH_SIZE}")
+        
+        for i in range(state["last_batch_idx"], len(ordered_chunks), BATCH_SIZE):
+            current_batch_num = (i // BATCH_SIZE) + 1
+            batch_slice = ordered_chunks[i : i + BATCH_SIZE]
+            batch_prompts = []
+            batch_keys = []
+            
+            for chunk_key, chunk_dp in batch_slice:
+                content = chunk_dp["content"]
+                hint_prompt = entity_extract_prompt.format(**context_base_entity, input_text=content)
+                if not hint_prompt.strip().endswith("Output:"):
+                    hint_prompt += "\n#############\nOutput:\n"
+                batch_prompts.append(hint_prompt)
+                batch_keys.append(chunk_key)
 
-    async def _process_single_content_entity(chunk_key_dp: tuple[str, TextChunkSchema]):           # for each chunk, run the func
-        nonlocal already_processed, already_entities, already_relations
-        chunk_key = chunk_key_dp[0]
-        chunk_dp = chunk_key_dp[1]
-        content = chunk_dp["content"]
-        hint_prompt = entity_extract_prompt.format(**context_base_entity, input_text=content)      # fill in the parameter
-        final_result = await use_llm_func(hint_prompt)                                      # feed into LLM with the prompt
-
-        # check if need gleaning
-        history = pack_user_ass_to_openai_messages(hint_prompt, final_result)               # set as history
-        if_loop_result: str = await use_llm_func(
-            if_loop_prompt, history_messages=history
-        )
-        if_loop_result = if_loop_result.strip().strip('"').strip("'").lower()
-        if if_loop_result == "yes":
-            logger.info(f"\033[91m[Found Missed Entities, Gleaning {entity_extract_max_gleaning} times]\033[0m")
-            for now_glean_index in range(entity_extract_max_gleaning):
-                glean_result = await use_llm_func(continue_prompt, history_messages=history)
-                history += pack_user_ass_to_openai_messages(continue_prompt, glean_result)      # add to history
-                final_result += glean_result
-                if now_glean_index == entity_extract_max_gleaning - 1:
-                    break
-                if_loop_result: str = await use_llm_func(                                       # judge if we still need the next iteration
-                    if_loop_prompt, history_messages=history
+            logger.info(f"[HiRAG] >>> START Entity Batch {current_batch_num}/{total_batches}")
+            try:
+                # Passing the force_start string strictly for this phase
+                batch_results = await asyncio.wait_for(
+                    use_llm_func(batch_prompts, max_tokens=llm_max_tokens, force_start='("entity"<|>'),
+                    timeout=550
                 )
-                if_loop_result = if_loop_result.strip().strip('"').strip("'").lower()
-                if if_loop_result != "yes":
-                    break
-        else:
-            logger.info(f"\033[92m[No Missed Entities]\033[0m")
+            except asyncio.TimeoutError:
+                logger.error(f"[TIMEOUT] Batch {current_batch_num} stuck. Skipping.")
+                batch_results = [""] * len(batch_prompts)
+            logger.info(f"[HiRAG] <<< END Entity Batch {current_batch_num}/{total_batches}")
+            
+            for final_result, chunk_key in zip(batch_results, batch_keys):
+                records = split_string_by_multi_markers(
+                    final_result,
+                    [context_base_entity["record_delimiter"], context_base_entity["completion_delimiter"]],
+                )
+                
+                chunk_nodes = defaultdict(list)
+                chunk_edges = defaultdict(list)
+                
+                for record in records:
+                    cleaned_record = record.strip("() \n`\"':/|").replace("<|>>", "<|>").replace("<<|>", "<|>")
+                    if not cleaned_record: continue
+                    record_attributes = split_string_by_multi_markers(cleaned_record, [context_base_entity["tuple_delimiter"]])
+                    
+                    if_entities = await _handle_single_entity_extraction(record_attributes, chunk_key)
+                    if if_entities is not None:
+                        chunk_nodes[if_entities["entity_name"]].append(if_entities)
+                        continue
+                        
+                    if_relation = await _handle_single_relationship_extraction(record_attributes, chunk_key)
+                    if if_relation is not None:
+                        chunk_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(if_relation)
+                
+                state["entity_results"].append((dict(chunk_nodes), dict(chunk_edges)))
+                state["context_entities"][chunk_key] = list(chunk_nodes.keys())
+                for k, v in chunk_nodes.items():
+                    state["all_entities"][k] = v[0]
 
-        records = split_string_by_multi_markers(                                            # split entities from result --> list of entities
-            final_result,
-            [context_base_entity["record_delimiter"], context_base_entity["completion_delimiter"]],
+            state["last_batch_idx"] = i + BATCH_SIZE
+            if current_batch_num % SAVE_INTERVAL == 0 or current_batch_num == total_batches:
+                cp_manager.save(state)
+
+        state["step"] = "EMBEDDINGS"
+        state["last_batch_idx"] = 0
+        cp_manager.save(state)
+
+    if state["step"] == "EMBEDDINGS" and not state.get("embeddings_done", False):
+        logger.info("[HiRAG] Computing Embeddings...")
+        all_entities = state["all_entities"]
+        entity_descriptions = [v["description"] for k, v in all_entities.items()]
+        entity_sequence_embeddings = []
+        
+        if entity_descriptions:
+            emb_batch_size = 256
+            for i in range(0, len(entity_descriptions), emb_batch_size):
+                batch = entity_descriptions[i : i + emb_batch_size]
+                result = await entity_vdb.embedding_func(batch)
+                entity_sequence_embeddings.extend(result)
+            
+            for (k, v), x in zip(all_entities.items(), entity_sequence_embeddings):
+                v["embedding"] = x
+                all_entities[k] = v
+        
+        state["all_entities"] = all_entities
+        state["embeddings_done"] = True
+        state["step"] = "RELATION_EXTRACTION"
+        cp_manager.save(state)
+
+    if state["step"] == "RELATION_EXTRACTION":
+        logger.info(f"[HiRAG] Starting Relation Extraction from batch {state['last_batch_idx']//BATCH_SIZE}")
+        
+        for i in range(state["last_batch_idx"], len(ordered_chunks), BATCH_SIZE):
+            current_batch_num = (i // BATCH_SIZE) + 1
+            batch_slice = ordered_chunks[i : i + BATCH_SIZE]
+            batch_prompts = []
+            batch_keys = []
+
+            for chunk_key, chunk_dp in batch_slice:
+                entities = state["context_entities"].get(chunk_key, [])
+                context_base_relation = dict(
+                    tuple_delimiter=PROMPTS["DEFAULT_TUPLE_DELIMITER"],
+                    record_delimiter=PROMPTS["DEFAULT_RECORD_DELIMITER"],
+                    completion_delimiter=PROMPTS["DEFAULT_COMPLETION_DELIMITER"],
+                    entities=",".join(entities)
+                )
+                content = chunk_dp["content"]
+                hint_prompt = relation_extract_prompt.format(**context_base_relation, input_text=content)
+                if not hint_prompt.strip().endswith("Output:"):
+                    hint_prompt += "\n#############\nOutput:\n"
+                batch_prompts.append(hint_prompt)
+                batch_keys.append(chunk_key)
+
+            try:
+                batch_results = await use_llm_func(batch_prompts, max_tokens=llm_max_tokens)
+            except TypeError:
+                batch_results = await use_llm_func(batch_prompts)
+                
+            for final_result, chunk_key in zip(batch_results, batch_keys):
+                records = split_string_by_multi_markers(
+                    final_result,
+                    [PROMPTS["DEFAULT_RECORD_DELIMITER"], PROMPTS["DEFAULT_COMPLETION_DELIMITER"]],
+                )
+                chunk_nodes = defaultdict(list)
+                chunk_edges = defaultdict(list)
+                for record in records:
+                    cleaned_record = record.strip("() \n`\"'")
+                    if not cleaned_record: continue
+                    record_attributes = split_string_by_multi_markers(cleaned_record, [PROMPTS["DEFAULT_TUPLE_DELIMITER"]])
+                    
+                    if_entities = await _handle_single_entity_extraction(record_attributes, chunk_key)
+                    if if_entities:
+                        chunk_nodes[if_entities["entity_name"]].append(if_entities)
+                        continue
+                    if_relation = await _handle_single_relationship_extraction(record_attributes, chunk_key)
+                    if if_relation:
+                        chunk_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(if_relation)
+                
+                state["relation_results"].append((dict(chunk_nodes), dict(chunk_edges)))
+
+            state["last_batch_idx"] = i + BATCH_SIZE
+            if current_batch_num % SAVE_INTERVAL == 0 or current_batch_num == total_batches:
+                cp_manager.save(state)
+
+        state["step"] = "CLUSTERING"
+        cp_manager.save(state)
+
+    if state["step"] == "CLUSTERING":
+        logger.info("[HiRAG] Finalizing: Clustering and Storage...")
+        
+        hierarchical_cluster = Hierarchical_Clustering()
+        h_results = await hierarchical_cluster.perform_clustering(
+            entity_vdb=entity_vdb, 
+            global_config=global_config, 
+            entities=state["all_entities"]
         )
-        # resolve the entities
+        
+        h_entities = [[x for x in y if "entity_name" in x.keys()] for y in h_results]
+        h_relations = [[x for x in y if "src_id" in x.keys()] for y in h_results]
+
         maybe_nodes = defaultdict(list)
         maybe_edges = defaultdict(list)
-        for record in records:
-            record = re.search(r"\((.*)\)", record)
-            if record is None:
-                continue
-            record = record.group(1)
-            record_attributes = split_string_by_multi_markers(          # split entity
-                record, [context_base_entity["tuple_delimiter"]]
-            )
-            if_entities = await _handle_single_entity_extraction(       # get the name, type, desc, source_id of entity--> dict
-                record_attributes, chunk_key
-            )
-            if if_entities is not None:
-                maybe_nodes[if_entities["entity_name"]].append(if_entities)
-                continue
+        
+        for m_nodes, m_edges in zip(state["entity_results"], state["relation_results"]):
+            for k, v in m_nodes[0].items(): maybe_nodes[k].extend(v)
+            for k, v in m_edges[1].items(): maybe_edges[tuple(sorted(k))].extend(v)
+                
+        for layer in h_entities:
+            for item in layer: maybe_nodes[item['entity_name']].append(item)
+        for layer in h_relations:
+            for item in layer: maybe_edges[tuple(sorted((item["src_id"], item["tgt_id"])))].append(item)
 
-            if_relation = await _handle_single_relationship_extraction(
-                record_attributes, chunk_key
-            )
-            if if_relation is not None:
-                maybe_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(
-                    if_relation
-                )
-        already_processed += 1                                      # already processed chunks
-        already_entities += len(maybe_nodes)
-        already_relations += len(maybe_edges)
-        now_ticks = PROMPTS["process_tickers"][                     # for visualization
-            already_processed % len(PROMPTS["process_tickers"])
-        ]
-        print(
-            f"{now_ticks} Processed {already_processed}({already_processed*100//len(ordered_chunks)}%) chunks,  {already_entities} entities(duplicated), {already_relations} relations(duplicated)\r",
-            end="",
-            flush=True,
-        )
-        return dict(maybe_nodes), dict(maybe_edges)
-    
-    # extract entities
-    # use_llm_func is wrapped in ascynio.Semaphore, limiting max_async callings
-    entity_results = await asyncio.gather(
-        *[_process_single_content_entity(c) for c in ordered_chunks]
-    )
-    print()  # clear the progress bar
+        state["maybe_nodes"] = dict(maybe_nodes)
+        state["maybe_edges"] = {str(k): v for k, v in maybe_edges.items()}
+        state["step"] = "STORAGE"
+        cp_manager.save(state)
 
-    # fetch all entities from results
-    all_entities = {}
-    for item in entity_results:
-        for k, v in item[0].items():
-            value = v[0]
-            all_entities[k] = v[0]
-    context_entities = {key[0]: list(x[0].keys()) for key, x in zip(ordered_chunks, entity_results)}
-    
-    # fetch embeddings
-    entity_discriptions = [v["description"] for k, v in all_entities.items()]
-    entity_sequence_embeddings = []
-    embeddings_batch_size = 64
-    num_embeddings_batches = (len(entity_discriptions) + embeddings_batch_size - 1) // embeddings_batch_size
-    for i in range(num_embeddings_batches):
-        start_index = i * embeddings_batch_size
-        end_index = min((i + 1) * embeddings_batch_size, len(entity_discriptions))
-        batch = entity_discriptions[start_index:end_index]
-        result = await entity_vdb.embedding_func(batch)
-        entity_sequence_embeddings.extend(result)
-    entity_embeddings = entity_sequence_embeddings
-    for (k, v), x in zip(all_entities.items(), entity_embeddings):
-        value = v
-        value["embedding"] = x
-        all_entities[k] = value
-    
-    already_processed = 0
-    async def _process_single_content_relation(chunk_key_dp: tuple[str, TextChunkSchema]):           # for each chunk, run the func
-        nonlocal already_processed, already_entities, already_relations
-        chunk_key = chunk_key_dp[0]
-        chunk_dp = chunk_key_dp[1]
-        content = chunk_dp["content"]
+    if state["step"] == "STORAGE":
+        logger.info("[HiRAG] Final Storage Push: Preparing Batch Merges...")
+        maybe_nodes = state.get("maybe_nodes", {})
+        maybe_edges = state.get("maybe_edges", {})
 
-        entities = context_entities[chunk_key]
-        context_base_relation = dict(
-            tuple_delimiter=PROMPTS["DEFAULT_TUPLE_DELIMITER"],
-            record_delimiter=PROMPTS["DEFAULT_RECORD_DELIMITER"],
-            completion_delimiter=PROMPTS["DEFAULT_COMPLETION_DELIMITER"],
-            entities=",".join(entities)
-            )
-        hint_prompt = relation_extract_prompt.format(**context_base_relation, input_text=content)      # fill in the parameter
-        final_result = await use_llm_func(hint_prompt)                                      # feed into LLM with the prompt
+        nodes_to_process = []
+        summary_prompts = []
+        summary_map = [] 
 
-        # check if need gleaning
-        history = pack_user_ass_to_openai_messages(hint_prompt, final_result)               # set as history
-        if_loop_result: str = await use_llm_func(                                       # judge if we still need the next iteration
-            if_loop_prompt, history_messages=history
-        )
-        if_loop_result = if_loop_result.strip().strip('"').strip("'").lower()
-        if if_loop_result == "yes":
-            logger.info(f"\033[91m[Found Missed Relations, Gleaning {entity_extract_max_gleaning} times]\033[0m")
-            for now_glean_index in range(entity_extract_max_gleaning):
-                glean_result = await use_llm_func(continue_prompt, history_messages=history)
+        for entity_name, nodes_data in maybe_nodes.items():
+            already_entitiy_types = []
+            already_source_ids = []
+            already_description = []
 
-                history += pack_user_ass_to_openai_messages(continue_prompt, glean_result)      # add to history
-                final_result += glean_result
-                if now_glean_index == entity_extract_max_gleaning - 1:
-                    break
+            already_node = await knowledge_graph_inst.get_node(entity_name)
+            if already_node is not None:
+                already_entitiy_types.append(already_node["entity_type"])
+                already_source_ids.extend(split_string_by_multi_markers(already_node["source_id"], [GRAPH_FIELD_SEP]))
+                already_description.append(already_node["description"])
 
-                if_loop_result: str = await use_llm_func(                                       # judge if we still need the next iteration
-                    if_loop_prompt, history_messages=history
-                )
-                if_loop_result = if_loop_result.strip().strip('"').strip("'").lower()
-                if if_loop_result != "yes":
-                    break
-        else:
-            logger.info(f"\033[92m[No Missed Relations]\033[0m")
+            entity_type = sorted(Counter([dp["entity_type"] for dp in nodes_data] + already_entitiy_types).items(),
+                                 key=lambda x: x[1], reverse=True)[0][0]
+            
+            combined_description = GRAPH_FIELD_SEP.join(sorted(set([dp["description"] for dp in nodes_data] + already_description)))
+            source_id = GRAPH_FIELD_SEP.join(set([dp["source_id"] for dp in nodes_data] + already_source_ids))
 
-        records = split_string_by_multi_markers(                                            # split entities from result --> list of entities
-            final_result,
-            [context_base_relation["record_delimiter"], context_base_relation["completion_delimiter"]],
-        )
-        # resolve the entities
-        maybe_nodes = defaultdict(list)
-        maybe_edges = defaultdict(list)
-        for record in records:
-            record = re.search(r"\((.*)\)", record)
-            if record is None:
-                continue
-            record = record.group(1)
-            record_attributes = split_string_by_multi_markers(          # split entity
-                record, [context_base_relation["tuple_delimiter"]]
-            )
-            if_entities = await _handle_single_entity_extraction(       # get the name, type, desc, source_id of entity--> dict
-                record_attributes, chunk_key
-            )
-            if if_entities is not None:
-                maybe_nodes[if_entities["entity_name"]].append(if_entities)
-                continue
+            summary_max_tokens = global_config["entity_summary_to_max_tokens"]
+            tiktoken_model_name = global_config["tiktoken_model_name"]
+            tokens = encode_string_by_tiktoken(combined_description, model_name=tiktoken_model_name)
 
-            if_relation = await _handle_single_relationship_extraction(
-                record_attributes, chunk_key
-            )
-            if if_relation is not None:
-                maybe_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(
-                    if_relation
-                )
-        already_processed += 1                                      # already processed chunks
-        already_entities += len(maybe_nodes)
-        already_relations += len(maybe_edges)
-        now_ticks = PROMPTS["process_tickers"][                     # for visualization
-            already_processed % len(PROMPTS["process_tickers"])
-        ]
-        print(
-            f"{now_ticks} Processed {already_processed}({already_processed*100//len(ordered_chunks)}%) chunks,  {already_entities} entities(duplicated), {already_relations} relations(duplicated)\r",
-            end="",
-            flush=True,
-        )
-        return dict(maybe_nodes), dict(maybe_edges)
-
-    # extract entities
-    # use_llm_func is wrapped in ascynio.Semaphore, limiting max_async callings
-    relation_results = await asyncio.gather(
-        *[_process_single_content_relation(c) for c in ordered_chunks]
-    )
-    print()
-
-    # fetch all relations from results
-    all_relations = {}
-    for item in relation_results:
-        for k, v in item[1].items():
-            all_relations[k] = v
-    
-    # TODO: hierarchical clustering
-    logger.info(f"\033[94m[Hierarchical Clustering]\033[0m")
-    hierarchical_cluster = Hierarchical_Clustering()
-    hierarchical_clustered_entities_relations = await hierarchical_cluster.perform_clustering(entity_vdb=entity_vdb, global_config=global_config, entities=all_entities)
-    hierarchical_clustered_entities = [[x for x in y if "entity_name" in x.keys()] for y in hierarchical_clustered_entities_relations]
-    hierarchical_clustered_relations = [[x for x in y if "src_id" in x.keys()] for y in hierarchical_clustered_entities_relations]
-    
-    maybe_nodes = defaultdict(list)                     # for all chunks
-    maybe_edges = defaultdict(list)
-    # extracted entities and relations
-    for m_nodes, m_edges in zip(entity_results, relation_results):
-        for k, v in m_nodes[0].items():
-            maybe_nodes[k].extend(v)
-        for k, v in m_edges[1].items():
-            # it's undirected graph
-            maybe_edges[tuple(sorted(k))].extend(v)
-    # clustered entities
-    for cluster_layer in hierarchical_clustered_entities:
-        for item in cluster_layer:
-            maybe_nodes[item['entity_name']].extend([item])
-    # clustered relations
-    for cluster_layer in hierarchical_clustered_relations:
-        for item in cluster_layer:
-            maybe_edges[tuple(sorted((item["src_id"], item["tgt_id"])))].extend([item])
-    # store the nodes
-    all_entities_data = await asyncio.gather(           
-        *[
-            _merge_nodes_then_upsert(k, v, knowledge_graph_inst, global_config)
-            for k, v in maybe_nodes.items()
-        ]
-    )
-    # store the edges
-    await asyncio.gather(                               
-        *[
-            _merge_edges_then_upsert(k[0], k[1], v, knowledge_graph_inst, global_config)
-            for k, v in maybe_edges.items()
-        ]
-    )
-    if not len(all_entities_data):
-        logger.warning("Didn't extract any entities, maybe your LLM is not working")
-        return None
-    if entity_vdb is not None:
-        data_for_vdb = {                                # key is the md5 hash of the entity name string
-            compute_mdhash_id(dp["entity_name"], prefix="ent-"): {
-                "content": dp["entity_name"] + dp["description"],   # entity name and description construct the content
-                "entity_name": dp["entity_name"],
+            node_info = {
+                "entity_name": entity_name,
+                "entity_type": entity_type,
+                "description": combined_description,
+                "source_id": source_id,
+                "needs_summary": len(tokens) >= summary_max_tokens
             }
-            for dp in all_entities_data
-        }
-        await entity_vdb.upsert(data_for_vdb)
-    return knowledge_graph_inst
 
+            if node_info["needs_summary"]:
+                prompt_template = PROMPTS["summarize_entity_descriptions"]
+                llm_max_tokens = global_config["cheap_model_max_token_size"]
+                use_description = decode_tokens_by_tiktoken(tokens[:llm_max_tokens], model_name=tiktoken_model_name)
+                
+                context_base = dict(
+                    entity_name=entity_name,
+                    description_list=use_description.split(GRAPH_FIELD_SEP),
+                )
+                summary_prompts.append(prompt_template.format(**context_base))
+                summary_map.append(len(nodes_to_process))
+
+            nodes_to_process.append(node_info)
+
+        if summary_prompts:
+            logger.info(f"[HiRAG] Summarizing {len(summary_prompts)} entities in batch...")
+            cheap_model_func = global_config["cheap_model_func"]
+            summary_max_tokens = global_config["entity_summary_to_max_tokens"]
+            
+            summaries = await cheap_model_func(summary_prompts, max_tokens=summary_max_tokens)
+            
+            if isinstance(summaries, str): summaries = [summaries]
+            
+            for summary_text, node_idx in zip(summaries, summary_map):
+                nodes_to_process[node_idx]["description"] = summary_text
+
+        all_entities_data = []
+        for info in nodes_to_process:
+            node_data = {
+                "entity_type": info["entity_type"],
+                "description": info["description"],
+                "source_id": info["source_id"]
+            }
+            await knowledge_graph_inst.upsert_node(info["entity_name"], node_data=node_data)
+            
+            node_data["entity_name"] = info["entity_name"]
+            all_entities_data.append(node_data)
+
+        for k_str, v in maybe_edges.items():
+            k = eval(k_str) 
+            await _merge_edges_then_upsert(k[0], k[1], v, knowledge_graph_inst, global_config)
+
+        if entity_vdb is not None and all_entities_data:
+            data_for_vdb = {
+                compute_mdhash_id(dp["entity_name"], prefix="ent-"): {
+                    "content": f"{dp['entity_name']}: {dp['description']}",
+                    "entity_name": dp["entity_name"],
+                } for dp in all_entities_data
+            }
+            await entity_vdb.upsert(data_for_vdb)
+        
+        state["step"] = "COMPLETE"
+        cp_manager.save(state)
+        logger.info("=== HiRAG PROCESS COMPLETE ===")
+
+    return knowledge_graph_inst
+    
 async def extract_entities(
     chunks: dict[str, TextChunkSchema],
     knwoledge_graph_inst: BaseGraphStorage,
@@ -626,13 +703,24 @@ async def extract_entities(
     already_entities = 0
     already_relations = 0
 
+    logger.info(f"[DEBUG-TRACE] Starting extract_entities with {len(ordered_chunks)} chunks.")
+
     async def _process_single_content(chunk_key_dp: tuple[str, TextChunkSchema]):           # for each chunk, run the func
         nonlocal already_processed, already_entities, already_relations
         chunk_key = chunk_key_dp[0]
         chunk_dp = chunk_key_dp[1]
         content = chunk_dp["content"]
         hint_prompt = entity_extract_prompt.format(**context_base, input_text=content)      # fill in the parameter
-        final_result = await use_llm_func(hint_prompt)                                      # feed into LLM with the prompt
+        
+        # Ensure max_tokens is passed to prevent premature truncation
+        llm_max_tokens = global_config.get("best_model_max_token_size", 2048)
+        try:
+            final_result = await use_llm_func(hint_prompt, max_tokens=llm_max_tokens)
+        except TypeError:
+            # Fallback if use_llm_func doesn't natively accept max_tokens as a kwarg here
+            final_result = await use_llm_func(hint_prompt)                                      
+
+        logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Raw LLM Output:\n{final_result}\n---")
 
         # check if need gleaning
         history = pack_user_ass_to_openai_messages(hint_prompt, final_result)               # set as history
@@ -655,27 +743,41 @@ async def extract_entities(
                 if if_loop_result != "yes":
                     break
         else:
-            logger.info(f"\033[92m[No Missed Entities]\033[0m")
+            logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - No gleaning needed.")
 
         records = split_string_by_multi_markers(                                            # split entities from result --> list of entities
             final_result,
             [context_base["record_delimiter"], context_base["completion_delimiter"]],
         )
 
+        logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Split into {len(records)} potential records.")
+
         maybe_nodes = defaultdict(list)
         maybe_edges = defaultdict(list)
-        for record in records:
-            record = re.search(r"\((.*)\)", record)
-            if record is None:
+        
+        for i, record in enumerate(records):
+            logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Processing Record {i}: {record}")
+            
+            # Replaced strict regex with robust stripping
+            cleaned_record = record.strip("() \n`\"'")
+            if not cleaned_record:
+                logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Record {i} is empty after stripping. Skipping.")
                 continue
-            record = record.group(1)
+
+            logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Record {i} after cleaning: {cleaned_record}")
+
             record_attributes = split_string_by_multi_markers(          # split entity
-                record, [context_base["tuple_delimiter"]]
+                cleaned_record, [context_base["tuple_delimiter"]]
             )
+            
+            logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Record {i} attributes: {record_attributes}")
+
             if_entities = await _handle_single_entity_extraction(       # get the name, type, desc, source_id of entity--> dict
                 record_attributes, chunk_key
             )
+            
             if if_entities is not None:
+                logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Successfully extracted entity: {if_entities['entity_name']}")
                 maybe_nodes[if_entities["entity_name"]].append(if_entities)
                 continue
 
@@ -683,9 +785,14 @@ async def extract_entities(
                 record_attributes, chunk_key
             )
             if if_relation is not None:
+                logger.debug(f"[DEBUG-TRACE] Chunk {chunk_key} - Successfully extracted relation: {if_relation['src_id']} -> {if_relation['tgt_id']}")
                 maybe_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(
                     if_relation
                 )
+                
+            if if_entities is None and if_relation is None:
+                logger.warning(f"[DEBUG-TRACE] Chunk {chunk_key} - Record {i} failed BOTH entity and relation extraction. Attributes: {record_attributes}")
+
         already_processed += 1                                      # already processed chunks
         already_entities += len(maybe_nodes)
         already_relations += len(maybe_edges)
@@ -704,6 +811,9 @@ async def extract_entities(
         *[_process_single_content(c) for c in ordered_chunks]
     )
     print()  # clear the progress bar
+    
+    logger.info(f"[DEBUG-TRACE] Async gather complete. Found {sum(len(n) for n, _ in results)} raw entity dicts and {sum(len(e) for _, e in results)} raw edge dicts.")
+    
     maybe_nodes = defaultdict(list)                     # for all chunks
     maybe_edges = defaultdict(list)
     for m_nodes, m_edges in results:
@@ -712,6 +822,7 @@ async def extract_entities(
         for k, v in m_edges.items():
             # it's undirected graph
             maybe_edges[tuple(sorted(k))].extend(v)
+            
     all_entities_data = await asyncio.gather(           # store the nodes
         *[
             _merge_nodes_then_upsert(k, v, knwoledge_graph_inst, global_config)
@@ -724,9 +835,11 @@ async def extract_entities(
             for k, v in maybe_edges.items()
         ]
     )
+    
     if not len(all_entities_data):
         logger.warning("Didn't extract any entities, maybe your LLM is not working")
         return None
+        
     if entity_vdb is not None:
         data_for_vdb = {                                # key is the md5 hash of the entity name string
             compute_mdhash_id(dp["entity_name"], prefix="ent-"): {
@@ -737,7 +850,6 @@ async def extract_entities(
         }
         await entity_vdb.upsert(data_for_vdb)
     return knwoledge_graph_inst
-
 
 def _pack_single_community_by_sub_communities(
     community: SingleCommunitySchema,
@@ -888,6 +1000,10 @@ async def _pack_single_community_describe(
 {edges_describe}
 ```"""
 
+import asyncio
+import logging
+
+logger = logging.getLogger(__name__)
 
 def _community_report_json_to_str(parsed_output: dict) -> str:
     """refer official graphrag: index/graph/extractors/community_reports"""
@@ -912,11 +1028,11 @@ def _community_report_json_to_str(parsed_output: dict) -> str:
 
 
 async def generate_community_report(
-    community_report_kv: BaseKVStorage[CommunitySchema],
-    knwoledge_graph_inst: BaseGraphStorage,
+    community_report_kv, # BaseKVStorage[CommunitySchema]
+    knwoledge_graph_inst, # BaseGraphStorage
     global_config: dict,
 ):
-    llm_extra_kwargs = global_config["special_community_report_llm_kwargs"]
+    llm_extra_kwargs = global_config.get("special_community_report_llm_kwargs", {})
     use_llm_func: callable = global_config["best_model_func"]
     use_string_json_convert_func: callable = global_config[
         "convert_response_to_json_func"
@@ -930,34 +1046,14 @@ async def generate_community_report(
     )
     already_processed = 0
 
-    async def _form_single_community_report(
-        community: SingleCommunitySchema, already_reports: dict[str, CommunitySchema]
-    ):
-        nonlocal already_processed
-        describe = await _pack_single_community_describe(
-            knwoledge_graph_inst,
-            community,
-            max_token_size=global_config["best_model_max_token_size"],
-            already_reports=already_reports,
-            global_config=global_config,
-        )
-        prompt = community_report_prompt.format(input_text=describe)
-        response = await use_llm_func(prompt, **llm_extra_kwargs)
-        data = use_string_json_convert_func(response)
-        already_processed += 1
-        now_ticks = PROMPTS["process_tickers"][
-            already_processed % len(PROMPTS["process_tickers"])
-        ]
-        print(
-            f"{now_ticks} Processed {already_processed} communities\r",
-            end="",
-            flush=True,
-        )
-        return data
-
     levels = sorted(set([c["level"] for c in community_values]), reverse=True)
     logger.info(f"Generating by levels: {levels}")
     community_datas = {}
+    
+    # Define batch size for the GPU. 
+    # 8 is a solid baseline for a 4096 context window on most consumer/prosumer GPUs.
+    BATCH_SIZE = global_config.get("community_report_batch_size", 8)
+
     for level in levels:
         this_level_community_keys, this_level_community_values = zip(
             *[
@@ -966,12 +1062,54 @@ async def generate_community_report(
                 if v["level"] == level
             ]
         )
-        this_level_communities_reports = await asyncio.gather(
-            *[
-                _form_single_community_report(c, community_datas)
-                for c in this_level_community_values
-            ]
+        
+        # Step 1: Prepare all prompts for this level concurrently (Fast, no GPU needed)
+        async def _prepare_prompt(community):
+            describe = await _pack_single_community_describe(
+                knwoledge_graph_inst,
+                community,
+                max_token_size=global_config["best_model_max_token_size"],
+                already_reports=community_datas,
+                global_config=global_config,
+            )
+            return community_report_prompt.format(input_text=describe)
+            
+        level_prompts = await asyncio.gather(
+            *[_prepare_prompt(c) for c in this_level_community_values]
         )
+        
+        this_level_communities_reports = []
+        
+        # Step 2: Send prompts to the GPU in discrete batches
+        for i in range(0, len(level_prompts), BATCH_SIZE):
+            batch_prompts = level_prompts[i : i + BATCH_SIZE]
+            
+            try:
+                # Passes a LIST of strings, triggering your hf_quantized_func batch logic
+                batch_responses = await use_llm_func(batch_prompts, **llm_extra_kwargs)
+            except TypeError:
+                batch_responses = await use_llm_func(batch_prompts)
+                
+            # Failsafe: Ensure it's a list just in case the batch size was 1
+            if isinstance(batch_responses, str):
+                batch_responses = [batch_responses]
+                
+            # Process and parse the batch responses
+            for response in batch_responses:
+                data = use_string_json_convert_func(response)
+                this_level_communities_reports.append(data)
+                
+                already_processed += 1
+                now_ticks = PROMPTS["process_tickers"][
+                    already_processed % len(PROMPTS["process_tickers"])
+                ]
+                print(
+                    f"{now_ticks} Processed {already_processed} communities\r",
+                    end="",
+                    flush=True,
+                )
+
+        # Update the rolling context with the newly generated reports
         community_datas.update(
             {
                 k: {
@@ -986,6 +1124,7 @@ async def generate_community_report(
                 )
             }
         )
+        
     print()  # clear the progress bar
     await community_report_kv.upsert(community_datas)
 

@@ -194,160 +194,98 @@ class Hierarchical_Clustering(ClusteringAlgorithm):
         reduction_dimension: int = 2,
         cluster_threshold: float = 0.1,
         verbose: bool = False,
-        threshold: float = 0.98, # 0.99
+        threshold: float = 0.98,
         thredshold_change_rate: float = 0.05
-    ) -> List[dict]:
-        use_llm_func: callable = global_config["best_model_func"]
-        # Get the embeddings from the nodes
+    ) -> List[dict]: 
+        use_llm_func = global_config["best_model_func"]
         nodes = list(entities.values())
         embeddings = np.array([x["embedding"] for x in nodes])
         
         hierarchical_clusters = [nodes]
         pre_cluster_sparsity = 0.01
+
         for layer in range(layers):
             logging.info(f"############ Layer[{layer}] Clustering ############")
-            # Perform the clustering
-            clusters = perform_clustering(
-                embeddings, dim=reduction_dimension, threshold=cluster_threshold
-            )
-            # Initialize an empty list to store the clusters of nodes
+            clusters = perform_clustering(embeddings, dim=reduction_dimension, threshold=cluster_threshold)
+            
             node_clusters = []
-            # Iterate over each unique label in the clusters
             unique_clusters = np.unique(np.concatenate(clusters))
-            logging.info(f"[Clustered Label Num: {len(unique_clusters)} / Last Layer Total Entity Num: {len(nodes)}]")
-            # calculate the number of nodes belong to each cluster
             cluster_sizes = Counter(np.concatenate(clusters))
-            # calculate cluster sparsity
-            cluster_sparsity = 1 - sum([x * (x - 1) for x in cluster_sizes.values()])/(len(nodes) * (len(nodes) - 1))
+            
+            cluster_sparsity = 1 - sum([x * (x - 1) for x in cluster_sizes.values()])/(len(nodes) * (len(nodes) - 1) + 1e-8)
             cluster_sparsity_change_rate = (abs(cluster_sparsity - pre_cluster_sparsity) / (pre_cluster_sparsity + 1e-8))
             pre_cluster_sparsity = cluster_sparsity
-            logging.info(f"[Cluster Sparsity: {round(cluster_sparsity, 4) * 100}%]")
-            # stop if there will be no improvements on clustering
-            if cluster_sparsity >= threshold:
-                logging.info(f"[Stop Clustering at Layer{layer} with Cluster Sparsity {cluster_sparsity}]")
+            
+            logging.info(f"[Layer {layer}] Sparsity: {cluster_sparsity:.4f}, Change: {cluster_sparsity_change_rate:.4f}")
+
+            if cluster_sparsity >= threshold or cluster_sparsity_change_rate <= thredshold_change_rate:
+                logging.info(f"Terminating clustering at layer {layer}")
                 break
-            if cluster_sparsity_change_rate <= thredshold_change_rate:
-                logging.info(f"[Stop Clustering at Layer{layer} with Cluster Sparsity Change Rate {round(cluster_sparsity_change_rate, 4) * 100}%]")
-                break
-            # summarize
+
+            batch_prompts = []
+            batch_metadata = []
+
             for label in unique_clusters:
-                # Get the indices of the nodes that belong to this cluster
                 indices = [i for i, cluster in enumerate(clusters) if label in cluster]
-                # Add the corresponding nodes to the node_clusters list
                 cluster_nodes = [nodes[i] for i in indices]
-                # Base case: if the cluster only has one node, do not attempt to recluster it
-                logging.info(f"[Label{str(int(label))} Size: {len(cluster_nodes)}]")
+
                 if len(cluster_nodes) == 1:
                     node_clusters += cluster_nodes
                     continue
-                # Calculate the total length of the text in the nodes
-                total_length = sum(
-                    [len(tokenizer.encode(node["description"])) + len(tokenizer.encode(node["entity_name"])) for node in cluster_nodes]
-                )
-                base_discount = 0.8
-                discount_times = 0
-                # If the total length exceeds the maximum allowed length, reduce the node size
+
+                total_length = sum([len(tokenizer.encode(n["description"])) + len(tokenizer.encode(n["entity_name"])) for n in cluster_nodes])
                 while total_length > max_length_in_cluster:
-                    logging.info(
-                        f"Reducing cluster size with {base_discount * 100 * (base_discount**discount_times):.2f}% of entities"
-                    )
-
-                    # for node in cluster_nodes:
-                    #     description = node["description"]
-                    #     node['description'] = description[:int(len(description) * base_discount)]
-                    
-                    # Randomly select 80% of the nodes
-                    num_to_select = max(1, int(len(cluster_nodes) * base_discount))  # Ensure at least one node is selected
+                    num_to_select = max(1, int(len(cluster_nodes) * 0.8))
                     cluster_nodes = random.sample(cluster_nodes, num_to_select)
+                    total_length = sum([len(tokenizer.encode(n["description"])) + len(tokenizer.encode(n["entity_name"])) for n in cluster_nodes])
 
-                    # Recalculate the total length
-                    total_length = sum(
-                        [len(tokenizer.encode(node["description"])) + len(tokenizer.encode(node["entity_name"])) for node in cluster_nodes]
-                    )
-                    discount_times += 1
-                # summarize and generate new entities
-                entity_description_list = [f"({x['entity_name']}, {x['description']})" for x in cluster_nodes]
-                context_base_summarize = dict(
-                    tuple_delimiter=PROMPTS["DEFAULT_TUPLE_DELIMITER"],
-                    record_delimiter=PROMPTS["DEFAULT_RECORD_DELIMITER"],
-                    completion_delimiter=PROMPTS["DEFAULT_COMPLETION_DELIMITER"],
-                    meta_attribute_list=PROMPTS["META_ENTITY_TYPES"],
-                    entity_description_list=",".join(entity_description_list)
-                    )
-                summarize_prompt = PROMPTS["summary_clusters"]
-                hint_prompt = summarize_prompt.format(**context_base_summarize)
-                summarize_result = await use_llm_func(hint_prompt)
-                chunk_key = ""
-                # resolve results
-                records = split_string_by_multi_markers(                                            # split entities from result --> list of entities
-                    summarize_result,
-                    [context_base_summarize["record_delimiter"], context_base_summarize["completion_delimiter"]],
+                entity_desc_list = [f"({x['entity_name']}, {x['description']})" for x in cluster_nodes]
+                context_base = {
+                    "tuple_delimiter": PROMPTS["DEFAULT_TUPLE_DELIMITER"],
+                    "record_delimiter": PROMPTS["DEFAULT_RECORD_DELIMITER"],
+                    "completion_delimiter": PROMPTS["DEFAULT_COMPLETION_DELIMITER"],
+                    "meta_attribute_list": PROMPTS["META_ENTITY_TYPES"],
+                    "entity_description_list": ",".join(entity_desc_list)
+                }
+                hint_prompt = PROMPTS["summary_clusters"].format(**context_base)
+                
+                batch_prompts.append(hint_prompt)
+                batch_metadata.append(context_base)
+
+            if batch_prompts:
+                logging.info(f"[HiRAG] Processing {len(batch_prompts)} clusters in batch...")
+                summarize_results = await use_llm_func(batch_prompts)
+                if isinstance(summarize_results, str):
+                    summarize_results = [summarize_results]
+            else:
+                summarize_results = []
+
+            for summarize_result, context_base in zip(summarize_results, batch_metadata):
+                records = split_string_by_multi_markers(
+                    summarize_result, 
+                    [context_base["record_delimiter"], context_base["completion_delimiter"]]
                 )
-                maybe_nodes = defaultdict(list)
-                maybe_edges = defaultdict(list)
                 for record in records:
-                    record = re.search(r"\((.*)\)", record)
-                    if record is None:
-                        continue
-                    record = record.group(1)
-                    record_attributes = split_string_by_multi_markers(          # split entity
-                        record, [context_base_summarize["tuple_delimiter"]]
-                    )
-                    if_entities = await _handle_single_entity_extraction(       # get the name, type, desc, source_id of entity--> dict
-                        record_attributes, chunk_key
-                    )
-                    if if_entities is not None:
-                        maybe_nodes[if_entities["entity_name"]].append(if_entities)
-                        continue
+                    match = re.search(r"\((.*)\)", record)
+                    if not match: continue
+                    attr = split_string_by_multi_markers(match.group(1), [context_base["tuple_delimiter"]])
+                    
+                    ent = await _handle_single_entity_extraction(attr, "")
+                    if ent:
+                        emb_res = await entity_vdb.embedding_func([ent["description"]])
+                        ent["embedding"] = emb_res[0]
+                        node_clusters.append(ent)
 
-                    if_relation = await _handle_single_relationship_extraction(
-                        record_attributes, chunk_key
-                    )
-                    if if_relation is not None:
-                        maybe_edges[(if_relation["src_id"], if_relation["tgt_id"])].append(
-                                if_relation
-                        )
-                # fetch all entities from results
-                entity_results = (dict(maybe_nodes), dict(maybe_edges))
-                all_entities_relations = {}
-                for item in entity_results:
-                    for k, v in item.items():
-                        value = v[0]
-                        all_entities_relations[k] = v[0]
-                # fetch embeddings
-                entity_discriptions = [v["description"] for k, v in all_entities_relations.items()]
-                entity_sequence_embeddings = []
-                embeddings_batch_size = 64
-                num_embeddings_batches = (len(entity_discriptions) + embeddings_batch_size - 1) // embeddings_batch_size
-                for i in range(num_embeddings_batches):
-                    start_index = i * embeddings_batch_size
-                    end_index = min((i + 1) * embeddings_batch_size, len(entity_discriptions))
-                    batch = entity_discriptions[start_index:end_index]
-                    result = await entity_vdb.embedding_func(batch)
-                    entity_sequence_embeddings.extend(result)
-                entity_embeddings = entity_sequence_embeddings
-                for (k, v), x in zip(all_entities_relations.items(), entity_embeddings):
-                    value = v
-                    value["embedding"] = x
-                    all_entities_relations[k] = value
-                # append the attribute entities of current clustered set to results
-                all_entities_relations = [v for k, v in all_entities_relations.items()]
-                node_clusters += all_entities_relations
             hierarchical_clusters.append(node_clusters)
-            # update nodes to be clustered in the next layer
-            nodes = copy.deepcopy([x for x in node_clusters if "entity_name" in x.keys()])
-            # filter the duplicate entities
-            seen = set()        
-            unique_nodes = []
-            for item in nodes:
-                entity_name = item['entity_name']
-                if entity_name not in seen:
-                    seen.add(entity_name)
-                    unique_nodes.append(item)
-            nodes = unique_nodes
-            embeddings = np.array([x["embedding"] for x in unique_nodes])
-            # stop if the number of deduplicated cluster is too small
-            if len(embeddings) <= 2:
-                logging.info(f"[Stop Clustering at Layer{layer} with entity num {len(embeddings)}]")
+            nodes = [n for n in node_clusters if "entity_name" in n]
+            
+            seen = {}
+            for n in nodes:
+                seen[n['entity_name']] = n
+            nodes = list(seen.values())
+            
+            if len(nodes) <= 2:
                 break
+            embeddings = np.array([x["embedding"] for x in nodes])
+
         return hierarchical_clusters
